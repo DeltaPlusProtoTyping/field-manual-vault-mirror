@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the launcher icon as a plain drawable: graphite tile + ic_launcher_fg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#1A1D19" android:pathData="M30,8h48a22,22 0 0 1 22,22v48a22,22 0 0 1 -22,22h-48a22,22 0 0 1 -22,-22v-48a22,22 0 0 1 22,-22z" />
+    <path android:fillColor="#D1B979" android:pathData="M30,40c8,-3.5 17,-3.5 22,1.5v32c-5,-4.5 -14,-5 -22,-1.5z" />
+    <path android:fillColor="#E9DDB4" android:pathData="M78,40c-8,-3.5 -17,-3.5 -22,1.5v32c5,-4.5 14,-5 22,-1.5z" />
+    <path android:fillColor="#A4B06A" android:pathData="M44,26l10,6 10,-6v5l-10,6 -10,-6z" />
+</vector>

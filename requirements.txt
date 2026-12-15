@@ -1,0 +1,9 @@
+beautifulsoup4>=4.12
+lxml>=5.0
+markdownify>=0.13
+Markdown>=3.6
+numpy>=2.0
+pillow>=11.3
+requests>=2.32
+zstandard>=0.23
+libzim>=3.6
