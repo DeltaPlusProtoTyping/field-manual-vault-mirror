@@ -14,6 +14,7 @@ Layout (under data/vault):
 Also writes build/sections/<slug>.jsonl (plain text per section) for search.py.
 """
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -123,6 +124,12 @@ def safe(name, limit=110):
     return name
 
 
+def unique(name, slug, limit=110):
+    """safe(name), cut short enough to end in a tag that is unique per publication."""
+    tag = f" ({hashlib.md5(slug.encode()).hexdigest()[:6]})"
+    return safe(name, limit - len(tag)) + tag
+
+
 def heading_ref(h):
     return re.sub(r'\s+', ' ', re.sub(r'[#|^\[\]:\\]', ' ', h)).strip()
 
@@ -182,8 +189,19 @@ def load_catalog():
     for p in pubs.values():
         if seen[p['_key']] > 1:
             p['_key'] = safe(f"{p['designation']} ({p['id']})")
+    # long names are cut at 110 characters, which can cut off what told them apart
+    seen = Counter(p['_key'] for p in pubs.values())
+    for p in pubs.values():
+        if seen[p['_key']] > 1:
+            p['_key'] = unique(p['designation'], p['slug'])
+    for p in pubs.values():
         p['_title'], p['_also'] = split_title(p)
         p['_note'] = safe(f"{p['_key']} {p['_title']}")
+    seen = Counter(p['_note'] for p in pubs.values())
+    for p in pubs.values():
+        if seen[p['_note']] > 1:
+            p['_note'] = unique(f"{p['_key']} {p['_title']}", p['slug'])
+    for p in pubs.values():
         p['_dir'] = f"Manuals/{BRANCH.get(p['branch'], p['branch'])}/{safe(p['pub_type'] or 'Other')}/{p['_key']}"
     # edition series: union of each pub's editions list
     series = {}
