@@ -14,6 +14,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** Reading theme; RED keeps night vision (red on black, nothing bright). */
+enum class Look(val label: String) { SYSTEM("Auto"), LIGHT("Light"), DARK("Dark"), RED("Red") }
+
+@Composable
+fun Look.isDark() = when (this) {
+    Look.SYSTEM -> isSystemInDarkTheme()
+    Look.LIGHT -> false
+    Look.DARK, Look.RED -> true
+}
+
 /** Fixed brand palette (olive and brass on graphite) instead of wallpaper colors. Shared with [readerCss]. */
 object Palette {
     object Dark {
@@ -37,6 +47,17 @@ object Palette {
         const val ACCENT = 0xFF56602A
         const val OLIVE = 0xFF4B5320
     }
+
+    /** Night vision: dim reds on black only. */
+    object Red {
+        const val BG = 0xFF000000
+        const val CARD = 0xFF110202
+        const val RAISED = 0xFF1A0404
+        const val LINE = 0xFF360A08
+        const val FG = 0xFFC7362B
+        const val MUTED = 0xFF8C2A22
+        const val ACCENT = 0xFFE5483A
+    }
 }
 
 private val darkColors = with(Palette.Dark) {
@@ -44,6 +65,7 @@ private val darkColors = with(Palette.Dark) {
         primary = Color(ACCENT), onPrimary = Color(0xFF221C0B),
         primaryContainer = Color(0xFF3A3420), onPrimaryContainer = Color(ACCENT),
         secondary = Color(OLIVE), onSecondary = Color(0xFF1B200A),
+        secondaryContainer = Color(0xFF3A3420), onSecondaryContainer = Color(ACCENT),
         background = Color(BG), onBackground = Color(FG),
         surface = Color(BG), onSurface = Color(FG),
         surfaceVariant = Color(RAISED), onSurfaceVariant = Color(MUTED),
@@ -58,12 +80,29 @@ private val lightColors = with(Palette.Light) {
         primary = Color(ACCENT), onPrimary = Color.White,
         primaryContainer = Color(0xFFE3E6C8), onPrimaryContainer = Color(0xFF2A300C),
         secondary = Color(0xFF8A6D2E), onSecondary = Color.White,
+        secondaryContainer = Color(0xFFE3E6C8), onSecondaryContainer = Color(0xFF2A300C),
         background = Color(BG), onBackground = Color(FG),
         surface = Color(BG), onSurface = Color(FG),
         surfaceVariant = Color(RAISED), onSurfaceVariant = Color(MUTED),
         surfaceContainer = Color(CARD), surfaceContainerHigh = Color(RAISED),
         surfaceContainerHighest = Color(RAISED), surfaceContainerLow = Color(CARD),
         outline = Color(LINE), outlineVariant = Color(LINE),
+    )
+}
+
+private val redColors = with(Palette.Red) {
+    darkColorScheme(
+        primary = Color(ACCENT), onPrimary = Color(BG),
+        primaryContainer = Color(0xFF2A0705), onPrimaryContainer = Color(ACCENT),
+        secondary = Color(MUTED), onSecondary = Color(BG),
+        secondaryContainer = Color(0xFF2A0705), onSecondaryContainer = Color(ACCENT),
+        background = Color(BG), onBackground = Color(FG),
+        surface = Color(BG), onSurface = Color(FG),
+        surfaceVariant = Color(RAISED), onSurfaceVariant = Color(MUTED),
+        surfaceContainer = Color(CARD), surfaceContainerHigh = Color(RAISED),
+        surfaceContainerHighest = Color(RAISED), surfaceContainerLow = Color(CARD),
+        outline = Color(LINE), outlineVariant = Color(LINE),
+        error = Color(ACCENT),
     )
 }
 
@@ -82,9 +121,13 @@ private val shapes = Shapes(
 )
 
 @Composable
-fun VaultTheme(content: @Composable () -> Unit) {
+fun VaultTheme(look: Look = Look.SYSTEM, content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) darkColors else lightColors,
+        colorScheme = when {
+            look == Look.RED -> redColors
+            look.isDark() -> darkColors
+            else -> lightColors
+        },
         typography = type,
         shapes = shapes,
         content = content,

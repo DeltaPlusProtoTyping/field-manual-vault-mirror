@@ -12,15 +12,26 @@ android {
         applicationId = "com.fieldmanualvault"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2.0"
         // phones are arm64; x86_64 is for the emulator
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
+    // Release signing comes from the environment (GitHub Actions secrets); without it the release APK is unsigned.
+    val keystore = System.getenv("FMV_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
+    signingConfigs {
+        if (keystore != null) create("release") {
+            storeFile = keystore
+            storePassword = System.getenv("FMV_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("FMV_KEY_ALIAS") ?: "fmv"
+            keyPassword = System.getenv("FMV_KEYSTORE_PASSWORD")
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (keystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {

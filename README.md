@@ -75,10 +75,23 @@ without `--force`: it converts only the manuals that are missing.
 
 ## Android app
 
-`android/` is a Kotlin/Compose reader built on libkiwix. It has search-as-you-type, a
-full-text toggle, recents, and dark and light themes. Build it with Android Studio, or run
-`./gradlew assembleDebug`. Copy the ZIM to
-`Android/data/com.fieldmanualvault/files/` on the device, or open it from the app.
+`android/` is a Kotlin/Compose reader built on libkiwix:
+
+- search titles as you type, or press Search for full text
+- bookmarks and recents
+- find in page
+- reopens each chapter where you stopped reading
+- text size slider
+- light, dark and **red night mode** (dim red on black, with inverted diagrams)
+- a search bar that slides away while you read and returns when you scroll up
+
+Get the signed APK from [Releases](../../releases), or build it with `./gradlew assembleDebug`.
+Open `FieldManualVault.zim` from the app, or copy it to
+`Android/data/com.fieldmanualvault/files/` on the phone and the app finds it by itself.
+
+Pushing a `v*` tag runs `.github/workflows/android-release.yml`, which builds and signs the
+APK and attaches it to a release. It needs two repo secrets: `FMV_KEYSTORE_B64` (the
+keystore, base64) and `FMV_KEYSTORE_PASSWORD`.
 
 ## License
 

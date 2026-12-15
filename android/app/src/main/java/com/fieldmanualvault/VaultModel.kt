@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
@@ -51,14 +52,73 @@ class VaultModel(app: Application) : AndroidViewModel(app) {
         prefs.edit { putString("lastUrl", url) }
         if (title.isNullOrBlank() || url == zim?.let { ORIGIN + Uri.encode(it.mainPath, "/") }) return
         recents = (listOf(Recent(title, url)) + recents.filter { it.url != url }).take(12)
-        val json = JSONArray(recents.map { JSONObject().put("t", it.title).put("u", it.url) })
-        prefs.edit { putString("recents", json.toString()) }
+        saveList("recents", recents)
     }
 
-    private fun loadRecents(): List<Recent> = runCatching {
-        val a = JSONArray(prefs.getString("recents", "[]"))
+    private fun loadRecents(): List<Recent> = loadList("recents")
+
+    private fun loadList(key: String): List<Recent> = runCatching {
+        val a = JSONArray(prefs.getString(key, "[]"))
         List(a.length()) { a.getJSONObject(it).let { o -> Recent(o.getString("t"), o.getString("u")) } }
     }.getOrDefault(emptyList())
+
+    private fun saveList(key: String, list: List<Recent>) {
+        val json = JSONArray(list.map { JSONObject().put("t", it.title).put("u", it.url) })
+        prefs.edit { putString(key, json.toString()) }
+    }
+
+    // ------------------------------------------------------------ reading settings
+
+    var look by mutableStateOf(runCatching { Look.valueOf(prefs.getString("look", "")!!) }.getOrDefault(Look.SYSTEM))
+        private set
+    /** WebView text zoom, percent. */
+    var textZoom by mutableIntStateOf(prefs.getInt("textZoom", 100))
+        private set
+
+    fun chooseLook(l: Look) {
+        look = l
+        prefs.edit { putString("look", l.name) }
+    }
+
+    fun changeTextZoom(z: Int) {
+        textZoom = z.coerceIn(70, 220)
+        prefs.edit { putInt("textZoom", textZoom) }
+    }
+
+    // ------------------------------------------------------------ bookmarks
+
+    /** Starred pages, newest first. Kept when another ZIM is opened: full and lite share paths. */
+    var bookmarks by mutableStateOf(loadList("bookmarks"))
+        private set
+
+    fun isBookmarked(url: String) = bookmarks.any { it.url == url }
+
+    fun toggleBookmark(url: String, title: String) {
+        bookmarks = if (isBookmarked(url)) bookmarks.filter { it.url != url }
+        else listOf(Recent(title, url)) + bookmarks
+        saveList("bookmarks", bookmarks)
+    }
+
+    // ------------------------------------------------------------ reading position
+
+    private val positions = app.getSharedPreferences("positions", 0)
+
+    /** How far down [url] was read, 0..1; pages without a fragment reopen there. */
+    fun position(url: String): Float = positions.getFloat(url.substringBefore('#'), 0f)
+
+    fun savePosition(url: String, fraction: Float) {
+        val key = url.substringBefore('#')
+        if (fraction < 0.02f) {
+            if (positions.contains(key)) positions.edit { remove(key) }
+            return
+        }
+        positions.edit {
+            putFloat(key, fraction)
+            // keep the file small: drop arbitrary old entries past a few hundred pages
+            val all = positions.all
+            if (all.size > 400) all.keys.take(all.size - 400).forEach { remove(it) }
+        }
+    }
 
     init {
         val saved = prefs.getString("zim", null)?.let(Uri::parse)
